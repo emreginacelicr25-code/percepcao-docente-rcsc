@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formulário de Percepção Docente — E.M. Regina Celi da Silva Cerdeira</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --navy: #1F3864;
+    --gold: #B08D57;
+    --teal: #2E7D6B;
+    --cream: #FAF8F5;
+    --border: #E8E3D8;
+    --text: #333333;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 24px 14px 60px;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  .school {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #777;
+    margin-bottom: 6px;
+    font-family: system-ui, sans-serif;
+  }
+  .banner {
+    background: var(--navy);
+    border-radius: 8px;
+    padding: 22px 20px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .banner h1 { color: #fff; font-size: 22px; margin: 0 0 8px; }
+  .banner p { color: #E8C989; font-size: 14px; margin: 0; font-family: system-ui, sans-serif; }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #555;
+    margin: 0 0 18px;
+    font-family: system-ui, sans-serif;
+    padding: 0 8px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  label {
+    display: block;
+    font-family: system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .field { margin-bottom: 20px; }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #D8D2C7;
+    border-radius: 5px;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    resize: vertical;
+  }
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(46,125,107,0.15);
+  }
+  .radio-group { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .radio-group label {
+    font-weight: 400;
+    font-size: 14px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+  .radio-group input { accent-color: var(--teal); }
+  button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 6px;
+    background: var(--teal);
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .erro {
+    background: #F5E4E4;
+    color: #8A2A2A;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 5px;
+    margin-bottom: 14px;
+  }
+  .link-respostas {
+    display: block;
+    text-align: center;
+    margin-top: 18px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--teal);
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    width: auto;
+    padding: 0;
+  }
+  .obrigado { text-align: center; }
+  .check {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #E4EFE4; color: var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin: 0 auto 14px;
+  }
+  .obrigado h2 { color: var(--navy); font-size: 18px; margin: 0 0 8px; }
+  .obrigado p { font-family: system-ui, sans-serif; color: #555; font-size: 14px; margin: 0 0 18px; }
+  .resposta-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .resposta-item .turma { font-weight: 700; color: var(--navy); }
+  .resposta-item .freq { color: var(--teal); margin: 4px 0 8px; }
+  .hidden { display: none; }
+
+  .subnav { display: flex; gap: 8px; margin-bottom: 16px; }
+  .subnav button {
+    flex: 1; width: auto; background: #EFEBE3; color: var(--navy);
+    font-size: 13px; padding: 9px; border-radius: 6px;
+  }
+  .subnav button.ativo { background: var(--navy); color: #fff; }
+
+  .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .resumo-card {
+    background: var(--cream); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; text-align: center; font-family: system-ui, sans-serif;
+  }
+  .resumo-card .numero { font-size: 24px; font-weight: 700; color: var(--navy); }
+  .resumo-card .rotulo { font-size: 11px; color: #777; margin-top: 2px; }
+
+  .barra-linha { margin-bottom: 10px; font-family: system-ui, sans-serif; font-size: 13px; }
+  .barra-linha .topo { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .barra-fundo { background: #EFEBE3; border-radius: 4px; height: 10px; overflow: hidden; }
+  .barra-preenchida { background: var(--teal); height: 100%; border-radius: 4px; }
+
+  .tabela-turmas { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 13px; margin-bottom: 18px; }
+  .tabela-turmas th { background: var(--navy); color: #fff; text-align: left; padding: 7px 9px; font-size: 12px; }
+  .tabela-turmas td { padding: 7px 9px; border-bottom: 1px solid var(--border); }
+  .tabela-turmas tr:nth-child(even) td { background: var(--cream); }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .tag {
+    background: #EAF0F8; color: var(--navy); font-family: system-ui, sans-serif;
+    font-size: 12px; padding: 4px 10px; border-radius: 12px;
+  }
+  .tag strong { color: var(--teal); }
+
+  .bloco-titulo {
+    font-family: system-ui, sans-serif; font-weight: 700; color: var(--teal);
+    font-size: 13px; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .resposta-aberta {
+    font-family: system-ui, sans-serif; font-size: 13px; padding: 8px 10px;
+    border-left: 3px solid var(--gold); background: var(--cream); margin-bottom: 6px; border-radius: 0 4px 4px 0;
+  }
+  .resposta-aberta .turma-tag { color: #888; font-size: 11px; }
+
+  .btn-copiar {
+    background: var(--gold); margin-top: 6px;
+  }
+  .btn-imprimir {
+    background: var(--navy); margin-top: 6px; margin-right: 8px;
+  }
+  .acoes-analise { display: flex; gap: 8px; flex-wrap: wrap; }
+  .acoes-analise button { width: auto; flex: 1; min-width: 160px; }
+
+  #print-header { display: none; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #painel-analise, #painel-analise * { visibility: visible; }
+    #painel-analise {
+      position: absolute; left: 0; top: 0; width: 100%; padding: 0;
+    }
+    .acoes-analise, .subnav, .link-respostas { display: none !important; }
+    #print-header {
+      display: block; text-align: center; margin-bottom: 18px;
+      border-bottom: 3px solid var(--navy); padding-bottom: 10px;
+    }
+    #print-header .escola { font-weight: 700; color: var(--navy); font-size: 15px; }
+    #print-header .sub { color: #555; font-size: 12px; margin-top: 2px; }
+    #print-header .titulo { font-weight: 700; color: var(--navy); font-size: 18px; margin-top: 10px; }
+    #print-header .data { color: #777; font-size: 11px; margin-top: 4px; }
+    .tag { border: 1px solid var(--navy); }
+    .resposta-aberta { border-left: 3px solid #999; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="school">E.M. Regina Celi da Silva Cerdeira</p>
+  <div class="banner">
+    <h1>Formulário de Percepção Docente</h1>
+    <p>Etapa 1 — Sensibilização, Jornada Pedagógica de 03/08/2026</p>
+  </div>
+  <p class="subtitle">Resposta individual e não identificada, exceto pelo campo turma.</p>
+
+  <!-- TELA: FORMULÁRIO -->
+  <div id="tela-form" class="card">
+    <form id="form-percepcao">
+      <div class="field">
+        <label for="turmas">Turma(s) em que atua</label>
+        <input type="text" id="turmas" placeholder="Ex.: 302 e 401">
+      </div>
+
+      <div class="field">
+        <label for="tempoAtuacao">Tempo de atuação nesta turma</label>
+        <input type="text" id="tempoAtuacao" placeholder="Ex.: desde março de 2026">
+      </div>
+
+      <div class="field">
+        <label>1. Com que frequência você observa conflitos com componente agressivo (físico ou verbal) na sua turma?</label>
+        <div class="radio-group" id="grupo-frequencia">
+          <label><input type="radio" name="frequencia" value="Nunca"> Nunca</label>
+          <label><input type="radio" name="frequencia" value="Raramente"> Raramente</label>
+          <label><input type="radio" name="frequencia" value="Às vezes"> Às vezes</label>
+          <label><input type="radio" name="frequencia" value="Frequentemente"> Frequentemente</label>
+          <label><input type="radio" name="frequencia" value="Quase todos os dias"> Quase todos os dias</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="gatilhos">2. Quais situações mais costumam desencadear esses conflitos?</label>
+        <textarea id="gatilhos" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="estrategias">3. Que estratégias você já utiliza hoje para lidar com esses episódios?</label>
+        <textarea id="estrategias" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="apoio">4. Que tipo de apoio da equipe gestora faria mais diferença no seu dia a dia?</label>
+        <textarea id="apoio" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="sugestoes">5. Alguma sugestão ou preocupação em relação ao novo protocolo?</label>
+        <textarea id="sugestoes" rows="3"></textarea>
+      </div>
+
+      <div id="erro-msg" class="erro hidden"></div>
+
+      <button type="submit" id="btn-enviar">Enviar resposta</button>
+    </form>
+  </div>
+  <button class="link-respostas" id="btn-ver-respostas">Ver respostas recebidas (equipe gestora)</button>
+
+  <!-- TELA: OBRIGADO -->
+  <div id="tela-obrigado" class="card obrigado hidden">
+    <div class="check">✓</div>
+    <h2>Resposta registrada</h2>
+    <p>Obrigado pela sua contribuição. Suas respostas ajudam a ajustar o protocolo antes da implementação.</p>
+    <button class="link-respostas" id="btn-nova-resposta" style="text-decoration:underline;">Preencher outra resposta neste dispositivo</button>
+  </div>
+
+  <!-- TELA: RESPOSTAS (protegida por chave simples) -->
+  <div id="tela-respostas" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 style="color:var(--navy); font-size:16px; margin:0; font-family:system-ui, sans-serif;">Respostas recebidas</h2>
+      <button class="link-respostas" id="btn-voltar-form" style="width:auto;">Voltar ao formulário</button>
+    </div>
+
+    <div class="subnav">
+      <button id="btn-subnav-lista" class="ativo">Lista de respostas</button>
+      <button id="btn-subnav-analise">Painel de análise</button>
+    </div>
+
+    <div id="painel-lista">
+      <div id="lista-respostas" style="font-family:system-ui, sans-serif; font-size:13px; color:#777;">Carregando...</div>
+    </div>
+
+    <div id="painel-analise" class="hidden">
+      <div id="print-header">
+        <div class="escola">E.M. Regina Celi da Silva Cerdeira</div>
+        <div class="sub">Centro de Referência em Educação Inclusiva — Duque de Caxias/RJ</div>
+        <div class="titulo">Relatório — Formulário de Percepção Docente</div>
+        <div class="data" id="print-data"></div>
+      </div>
+      <div id="analise-conteudo" style="font-family:system-ui, sans-serif; font-size:13px; color:#777;">Carregando...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==== CONFIGURAÇÃO — preencher com os dados do projeto painel-gestao360-rcsc ====
+  const SUPABASE_URL = "https://vjxsvcohipeyepfbkmro.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_gn6TBJ888I6cT137tPc3DA_-Biu4ipo";
+  const CHAVE_ACESSO_RESPOSTAS = "cerdeira2026"; // mesma chave usada em outras telas internas
+  // ================================================================================
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const telaForm = document.getElementById("tela-form");
+  const btnVerRespostasFixo = document.getElementById("btn-ver-respostas");
+  const telaObrigado = document.getElementById("tela-obrigado");
+  const telaRespostas = document.getElementById("tela-respostas");
+  const erroMsg = document.getElementById("erro-msg");
+  const btnEnviar = document.getElementById("btn-enviar");
+
+  function mostrar(tela) {
+    telaForm.classList.add("hidden");
+    btnVerRespostasFixo.classList.add("hidden");
+    telaObrigado.classList.add("hidden");
+    telaRespostas.classList.add("hidden");
+    tela.classList.remove("hidden");
+  }
+
+  document.getElementById("form-percepcao").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    erroMsg.classList.add("hidden");
+
+    const turmas = document.getElementById("turmas").value.trim();
+    const frequenciaEl = document.querySelector('input[name="frequencia"]:checked');
+
+    if (!turmas) {
+      erroMsg.textContent = "Por favor, preencha a turma em que você atua.";
+      erroMsg.classList.remove("hidden");
+      return;
+    }
+    if (!frequenciaEl) {
+      erroMsg.textContent = "Por favor, responda à pergunta 1 antes de enviar.";
+      erroMsg.classList.remove("hidden");
+      return;
+    }
+
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = "Enviando...";
+
+    const payload = {
+      turmas,
+      tempo_atuacao: document.getElementById("tempoAtuacao").value.trim(),
+      frequencia: frequenciaEl.value,
+      gatilhos: document.getElementById("gatilhos").value.trim(),
+      estrategias: document.getElementById("estrategias").value.trim(),
+      apoio: document.getElementById("apoio").value.trim(),
+      sugestoes: document.getElementById("sugestoes").value.trim(),
+    };
+
+    const { error } = await supabase.from("percepcao_docente").insert(payload);
+
+    btnEnviar.disabled = false;
+    btnEnviar.textContent = "Enviar resposta";
+
+    if (error) {
+      erroMsg.textContent = "Não foi possível enviar agora. Tente novamente em instantes.";
+      erroMsg.classList.remove("hidden");
+      console.error(error);
+      return;
+    }
+
+    mostrar(telaObrigado);
+  });
+
+  document.getElementById("btn-nova-resposta").addEventListener("click", () => {
+    document.getElementById("form-percepcao").reset();
+    mostrar(telaForm);
+    btnVerRespostasFixo.classList.remove("hidden");
+  });
+
+  document.getElementById("btn-voltar-form").addEventListener("click", () => {
+    mostrar(telaForm);
+    btnVerRespostasFixo.classList.remove("hidden");
+  });
+
+  btnVerRespostasFixo.addEventListener("click", async () => {
+    const chave = prompt("Chave de acesso da equipe gestora:");
+    if (chave !== CHAVE_ACESSO_RESPOSTAS) {
+      if (chave !== null) alert("Chave incorreta.");
+      return;
+    }
+    mostrar(telaRespostas);
+    const lista = document.getElementById("lista-respostas");
+    lista.textContent = "Carregando...";
+
+    const { data, error } = await supabase
+      .from("percepcao_docente")
+      .select("*")
+      .order("enviado_em", { ascending: false });
+
+    if (error) {
+      lista.textContent = "Não foi possível carregar as respostas agora.";
+      console.error(error);
+      return;
+    }
+
+    window.dadosRespostas = data || [];
+    renderizarLista(window.dadosRespostas);
+    renderizarAnalise(window.dadosRespostas);
+  });
+
+  function renderizarLista(data) {
+    const lista = document.getElementById("lista-respostas");
+    if (!data || data.length === 0) {
+      lista.textContent = "Ainda não há respostas registradas.";
+      return;
+    }
+    lista.innerHTML = `<p style="margin-bottom:12px;">${data.length} resposta(s) recebida(s).</p>` +
+      data.map(r => `
+        <div class="resposta-item">
+          <div class="turma">Turma: ${r.turmas || "—"} <span style="font-weight:400;color:#888;">· ${r.tempo_atuacao || "tempo não informado"}</span></div>
+          <div class="freq">Frequência de conflitos: <strong>${r.frequencia || "—"}</strong></div>
+          ${r.gatilhos ? `<p><strong>2.</strong> ${r.gatilhos}</p>` : ""}
+          ${r.estrategias ? `<p><strong>3.</strong> ${r.estrategias}</p>` : ""}
+          ${r.apoio ? `<p><strong>4.</strong> ${r.apoio}</p>` : ""}
+          ${r.sugestoes ? `<p><strong>5.</strong> ${r.sugestoes}</p>` : ""}
+        </div>
+      `).join("");
+  }
+
+  document.getElementById("btn-subnav-lista").addEventListener("click", () => {
+    document.getElementById("btn-subnav-lista").classList.add("ativo");
+    document.getElementById("btn-subnav-analise").classList.remove("ativo");
+    document.getElementById("painel-lista").classList.remove("hidden");
+    document.getElementById("painel-analise").classList.add("hidden");
+  });
+  document.getElementById("btn-subnav-analise").addEventListener("click", () => {
+    document.getElementById("btn-subnav-analise").classList.add("ativo");
+    document.getElementById("btn-subnav-lista").classList.remove("ativo");
+    document.getElementById("painel-analise").classList.remove("hidden");
+    document.getElementById("painel-lista").classList.add("hidden");
+  });
+
+  // ==== Painel de Análise: agregação e agrupamento (sem IA — cálculo direto sobre os dados) ====
+  const ORDEM_FREQUENCIA = ["Nunca", "Raramente", "Às vezes", "Frequentemente", "Quase todos os dias"];
+  const STOPWORDS = new Set(("que de a o e do da em um uma os as para com não os às há sua seus suas dos das no na nos nas ao aos pelo pela pelos pelas mais muito muita muitos muitas isso isto aquilo eles elas ele ela quando como já ainda também são foi ser estar está estão ser tem têm ter this the and or of to " +
+    "meu minha meus minhas seu sua nosso nossa nossos nossas mesmo mesma entre sobre até depois antes durante sem cada todo toda todos todas outro outra outros outras algum alguma alguns algumas nenhum nenhuma qual quais quem onde porque por que pois porém mas se").split(" "));
+
+  function calcularPalavrasFrequentes(data) {
+    const contagem = {};
+    ["gatilhos", "estrategias", "apoio", "sugestoes"].forEach((campo) => {
+      data.forEach((r) => {
+        const texto = (r[campo] || "").toLowerCase();
+        const palavras = texto.match(/[a-zà-ú]+/g) || [];
+        palavras.forEach((p) => {
+          if (p.length < 4 || STOPWORDS.has(p)) return;
+          contagem[p] = (contagem[p] || 0) + 1;
+        });
+      });
+    });
+    return Object.entries(contagem)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12);
+  }
+
+  function modaFrequenciaPorTurma(respostasDaTurma) {
+    const cont = {};
+    respostasDaTurma.forEach((r) => { if (r.frequencia) cont[r.frequencia] = (cont[r.frequencia] || 0) + 1; });
+    let maisComum = "—", maiorCont = 0;
+    Object.entries(cont).forEach(([f, c]) => { if (c > maiorCont) { maiorCont = c; maisComum = f; } });
+    return maisComum;
+  }
+
+  function renderizarAnalise(data) {
+    const el = document.getElementById("analise-conteudo");
+    if (!data || data.length === 0) {
+      el.textContent = "Ainda não há respostas suficientes para gerar o resumo.";
+      return;
+    }
+
+    // Agrupamento por turma
+    const porTurma = {};
+    data.forEach((r) => {
+      const t = r.turmas || "Não informado";
+      if (!porTurma[t]) porTurma[t] = [];
+      porTurma[t].push(r);
+    });
+    const turmasOrdenadas = Object.keys(porTurma).sort();
+
+    // Distribuição da pergunta 1
+    const distFreq = {};
+    ORDEM_FREQUENCIA.forEach((f) => (distFreq[f] = 0));
+    data.forEach((r) => { if (r.frequencia && distFreq[r.frequencia] !== undefined) distFreq[r.frequencia]++; });
+
+    const palavrasFrequentes = calcularPalavrasFrequentes(data);
+
+    let html = "";
+
+    html += `<div class="resumo-grid">
+      <div class="resumo-card"><div class="numero">${data.length}</div><div class="rotulo">respostas recebidas</div></div>
+      <div class="resumo-card"><div class="numero">${turmasOrdenadas.length}</div><div class="rotulo">turmas representadas</div></div>
+    </div>`;
+
+    html += `<div class="bloco-titulo">Pergunta 1 — Frequência de conflitos observada</div>`;
+    ORDEM_FREQUENCIA.forEach((f) => {
+      const qtd = distFreq[f];
+      const pct = Math.round((qtd / data.length) * 100);
+      html += `<div class="barra-linha">
+        <div class="topo"><span>${f}</span><span>${qtd} (${pct}%)</span></div>
+        <div class="barra-fundo"><div class="barra-preenchida" style="width:${pct}%;"></div></div>
+      </div>`;
+    });
+
+    html += `<div class="bloco-titulo">Por turma</div>
+      <table class="tabela-turmas">
+        <tr><th>Turma</th><th>Respostas</th><th>Frequência mais comum</th></tr>
+        ${turmasOrdenadas.map((t) => `
+          <tr><td>${t}</td><td>${porTurma[t].length}</td><td>${modaFrequenciaPorTurma(porTurma[t])}</td></tr>
+        `).join("")}
+      </table>`;
+
+    html += `<div class="bloco-titulo">Palavras mais citadas nas respostas abertas</div>
+      <p style="margin:-4px 0 8px; color:#999; font-size:12px;">Contagem simples de palavras (não é classificação por IA) — use como pista para ler as respostas completas abaixo.</p>
+      <div class="tag-list">
+        ${palavrasFrequentes.length ? palavrasFrequentes.map(([p, c]) => `<span class="tag">${p} <strong>${c}</strong></span>`).join("") : "<span style='color:#999;'>Sem dados suficientes ainda.</span>"}
+      </div>`;
+
+    const perguntasAbertas = [
+      { campo: "gatilhos", numero: 2, texto: "Situações que desencadeiam conflitos" },
+      { campo: "estrategias", numero: 3, texto: "Estratégias já utilizadas" },
+      { campo: "apoio", numero: 4, texto: "Apoio que faria diferença" },
+      { campo: "sugestoes", numero: 5, texto: "Sugestões e preocupações" },
+    ];
+    perguntasAbertas.forEach((p) => {
+      const respostas = data.filter((r) => r[p.campo] && r[p.campo].trim());
+      html += `<div class="bloco-titulo">${p.numero}. ${p.texto} (${respostas.length})</div>`;
+      html += respostas.length
+        ? respostas.map((r) => `<div class="resposta-aberta"><span class="turma-tag">Turma ${r.turmas || "—"}:</span> ${r[p.campo]}</div>`).join("")
+        : `<p style="color:#999;">Nenhuma resposta ainda.</p>`;
+    });
+
+    html += `<div class="acoes-analise">
+      <button class="btn-imprimir" id="btn-imprimir-relatorio">🖨️ Imprimir relatório completo</button>
+      <button class="btn-copiar" id="btn-copiar-resumo">Copiar resumo para apresentação</button>
+    </div>`;
+
+    el.innerHTML = html;
+
+    document.getElementById("btn-copiar-resumo").addEventListener("click", () => {
+      let texto = `RESUMO — FORMULÁRIO DE PERCEPÇÃO DOCENTE\n`;
+      texto += `${data.length} respostas recebidas, de ${turmasOrdenadas.length} turmas.\n\n`;
+      texto += `Frequência de conflitos observada:\n`;
+      ORDEM_FREQUENCIA.forEach((f) => {
+        const qtd = distFreq[f];
+        const pct = Math.round((qtd / data.length) * 100);
+        texto += `- ${f}: ${qtd} (${pct}%)\n`;
+      });
+      texto += `\nPor turma:\n`;
+      turmasOrdenadas.forEach((t) => {
+        texto += `- ${t}: ${porTurma[t].length} resposta(s), mais comum "${modaFrequenciaPorTurma(porTurma[t])}"\n`;
+      });
+      texto += `\nPalavras mais citadas: ${palavrasFrequentes.map(([p, c]) => `${p} (${c})`).join(", ")}\n`;
+      navigator.clipboard.writeText(texto).then(() => alert("Resumo copiado — cole na sua apresentação ou anotações."));
+    });
+
+    document.getElementById("btn-imprimir-relatorio").addEventListener("click", () => {
+      const agora = new Date();
+      document.getElementById("print-data").textContent =
+        "Gerado em " + agora.toLocaleDateString("pt-BR") + " às " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      window.print();
+    });
+  }
+
+</script>
+</body>
+</html>
