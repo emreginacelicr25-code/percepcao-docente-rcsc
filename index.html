@@ -225,6 +225,9 @@
 </head>
 <body>
 <div class="wrap">
+  <div id="js-status" style="background:#8A2A2A; color:#fff; text-align:center; padding:10px; border-radius:6px; margin-bottom:14px; font-family:system-ui,sans-serif; font-size:13px;">
+    ⚠️ Sistema carregando... se esta mensagem não desaparecer em alguns segundos, o formulário não vai funcionar — avise a equipe gestora com um print desta tela.
+  </div>
   <p class="school">E.M. Regina Celi da Silva Cerdeira</p>
   <div class="banner">
     <h1>Formulário de Percepção Docente</h1>
@@ -234,7 +237,7 @@
 
   <!-- TELA: FORMULÁRIO -->
   <div id="tela-form" class="card">
-    <form id="form-percepcao">
+    <form id="form-percepcao" onsubmit="return false;">
       <div class="field">
         <label for="turmas">Turma(s) em que atua</label>
         <input type="text" id="turmas" placeholder="Ex.: 302 e 401">
@@ -333,6 +336,9 @@
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqeHN2Y29oaXBleWVwZmJrbXJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0Mjc3ODgsImV4cCI6MjA5ODAwMzc4OH0.1PKY50o6FKLHKHh0dn0eEs__J15cujPy5L-7cDc0QJ8";
   const CHAVE_ACESSO_RESPOSTAS = "cerdeira2026"; // mesma chave usada em outras telas internas
   // ================================================================================
+
+  const jsStatus = document.getElementById("js-status");
+  if (jsStatus) jsStatus.remove();
 
   let supabase;
   try {
