@@ -281,7 +281,14 @@
       <button type="submit" id="btn-enviar">Enviar resposta</button>
     </form>
   </div>
-  <button class="link-respostas" id="btn-ver-respostas">Ver respostas recebidas (equipe gestora)</button>
+  <div id="acesso-respostas" style="text-align:center; margin-top:18px; font-family:system-ui, sans-serif;">
+    <button class="link-respostas" id="btn-ver-respostas" style="margin-bottom:0;">Ver respostas recebidas (equipe gestora)</button>
+    <div id="caixa-chave" class="hidden" style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <input type="password" id="input-chave" placeholder="Chave de acesso" style="max-width:180px; padding:8px 10px; border:1px solid #D8D2C7; border-radius:5px; font-size:13px;">
+      <button id="btn-confirmar-chave" style="width:auto; padding:8px 16px; font-size:13px;">Entrar</button>
+    </div>
+    <div id="erro-chave" class="hidden" style="color:#8A2A2A; font-size:12px; margin-top:6px;">Chave incorreta.</div>
+  </div>
 
   <!-- TELA: OBRIGADO -->
   <div id="tela-obrigado" class="card obrigado hidden">
@@ -320,24 +327,38 @@
 </div>
 
 <script>
-  // ==== CONFIGURAÇÃO — preencher com os dados do projeto painel-gestao360-rcsc ====
+  // ==== CONFIGURAÇÃO — preencher com os dados do projeto rcsc-inclusao ====
   const SUPABASE_URL = "https://vjxsvcohipeyepfbkmro.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_gn6TBJ888I6cT137tPc3DA_-Biu4ipo";
   const CHAVE_ACESSO_RESPOSTAS = "cerdeira2026"; // mesma chave usada em outras telas internas
   // ================================================================================
 
-  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let supabase;
+  try {
+    if (!window.supabase) throw new Error("Biblioteca do Supabase não carregou (verifique sua conexão e recarregue a página).");
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch (e) {
+    console.error(e);
+    document.body.innerHTML =
+      '<div style="max-width:500px;margin:60px auto;padding:20px;font-family:system-ui,sans-serif;text-align:center;color:#8A2A2A;background:#F5E4E4;border-radius:8px;">' +
+      '<strong>Não foi possível carregar o formulário.</strong><br>Verifique sua conexão com a internet e recarregue a página. Se o problema continuar, avise a equipe gestora.</div>';
+    throw e;
+  }
 
   const telaForm = document.getElementById("tela-form");
-  const btnVerRespostasFixo = document.getElementById("btn-ver-respostas");
+  const acessoRespostas = document.getElementById("acesso-respostas");
   const telaObrigado = document.getElementById("tela-obrigado");
   const telaRespostas = document.getElementById("tela-respostas");
   const erroMsg = document.getElementById("erro-msg");
   const btnEnviar = document.getElementById("btn-enviar");
+  const btnVerRespostas = document.getElementById("btn-ver-respostas");
+  const caixaChave = document.getElementById("caixa-chave");
+  const inputChave = document.getElementById("input-chave");
+  const erroChave = document.getElementById("erro-chave");
 
   function mostrar(tela) {
     telaForm.classList.add("hidden");
-    btnVerRespostasFixo.classList.add("hidden");
+    acessoRespostas.classList.add("hidden");
     telaObrigado.classList.add("hidden");
     telaRespostas.classList.add("hidden");
     tela.classList.remove("hidden");
@@ -374,49 +395,70 @@
       sugestoes: document.getElementById("sugestoes").value.trim(),
     };
 
-    const { error } = await supabase.from("percepcao_docente").insert(payload);
-
-    btnEnviar.disabled = false;
-    btnEnviar.textContent = "Enviar resposta";
-
-    if (error) {
+    try {
+      const { error } = await supabase.from("percepcao_docente").insert(payload);
+      if (error) throw error;
+      mostrar(telaObrigado);
+    } catch (err) {
       erroMsg.textContent = "Não foi possível enviar agora. Tente novamente em instantes.";
       erroMsg.classList.remove("hidden");
-      console.error(error);
-      return;
+      console.error(err);
+    } finally {
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = "Enviar resposta";
     }
-
-    mostrar(telaObrigado);
   });
 
   document.getElementById("btn-nova-resposta").addEventListener("click", () => {
     document.getElementById("form-percepcao").reset();
     mostrar(telaForm);
-    btnVerRespostasFixo.classList.remove("hidden");
+    acessoRespostas.classList.remove("hidden");
   });
 
   document.getElementById("btn-voltar-form").addEventListener("click", () => {
     mostrar(telaForm);
-    btnVerRespostasFixo.classList.remove("hidden");
+    acessoRespostas.classList.remove("hidden");
   });
 
-  btnVerRespostasFixo.addEventListener("click", async () => {
-    const chave = prompt("Chave de acesso da equipe gestora:");
-    if (chave !== CHAVE_ACESSO_RESPOSTAS) {
-      if (chave !== null) alert("Chave incorreta.");
+  // Abre o campo de senha embutido (em vez de prompt(), mais confiável em navegadores mobile)
+  btnVerRespostas.addEventListener("click", () => {
+    caixaChave.classList.remove("hidden");
+    erroChave.classList.add("hidden");
+    inputChave.focus();
+  });
+
+  async function tentarAcessoRespostas() {
+    erroChave.classList.add("hidden");
+    if (inputChave.value !== CHAVE_ACESSO_RESPOSTAS) {
+      erroChave.classList.remove("hidden");
       return;
     }
+    inputChave.value = "";
+    await carregarRespostas();
+  }
+
+  document.getElementById("btn-confirmar-chave").addEventListener("click", tentarAcessoRespostas);
+  inputChave.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); tentarAcessoRespostas(); }
+  });
+
+  async function carregarRespostas() {
     mostrar(telaRespostas);
     const lista = document.getElementById("lista-respostas");
     lista.textContent = "Carregando...";
 
-    const { data, error } = await supabase
-      .from("percepcao_docente")
-      .select("*")
-      .order("enviado_em", { ascending: false });
+    let data, error;
+    try {
+      ({ data, error } = await supabase
+        .from("percepcao_docente")
+        .select("*")
+        .order("enviado_em", { ascending: false }));
+    } catch (err) {
+      error = err;
+    }
 
     if (error) {
-      lista.textContent = "Não foi possível carregar as respostas agora.";
+      lista.textContent = "Não foi possível carregar as respostas agora. Verifique sua conexão e tente novamente.";
       console.error(error);
       return;
     }
@@ -424,7 +466,7 @@
     window.dadosRespostas = data || [];
     renderizarLista(window.dadosRespostas);
     renderizarAnalise(window.dadosRespostas);
-  });
+  }
 
   function renderizarLista(data) {
     const lista = document.getElementById("lista-respostas");
