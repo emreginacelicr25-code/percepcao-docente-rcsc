@@ -330,7 +330,7 @@
 <script>
   // ==== CONFIGURAÇÃO — preencher com os dados do projeto rcsc-inclusao ====
   const SUPABASE_URL = "https://vjxsvcohipeyepfbkmro.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_gn6TBJ888I6cT137tPc3DA_-Biu4ipo";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqeHN2Y29oaXBleWVwZmJrbXJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0Mjc3ODgsImV4cCI6MjA5ODAwMzc4OH0.1PKY50o6FKLHKHh0dn0eEs__J15cujPy5L-7cDc0QJ8";
   const CHAVE_ACESSO_RESPOSTAS = "cerdeira2026"; // mesma chave usada em outras telas internas
   // ================================================================================
 
@@ -401,7 +401,7 @@
       if (error) throw error;
       mostrar(telaObrigado);
     } catch (err) {
-      erroMsg.textContent = "Não foi possível enviar agora. Tente novamente em instantes.";
+      erroMsg.textContent = "Não foi possível enviar agora: " + (err && err.message ? err.message : "erro desconhecido") + ". Avise a equipe gestora com essa mensagem.";
       erroMsg.classList.remove("hidden");
       console.error(err);
     } finally {
@@ -463,7 +463,7 @@
     }
 
     if (error) {
-      lista.textContent = "Não foi possível carregar as respostas agora. Verifique sua conexão e tente novamente.";
+      lista.textContent = "Não foi possível carregar as respostas: " + (error && error.message ? error.message : "erro desconhecido");
       console.error(error);
       return;
     }
