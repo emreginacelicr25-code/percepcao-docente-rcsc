@@ -283,8 +283,9 @@
   </div>
   <div id="acesso-respostas" style="text-align:center; margin-top:18px; font-family:system-ui, sans-serif;">
     <button class="link-respostas" id="btn-ver-respostas" style="margin-bottom:0;">Ver respostas recebidas (equipe gestora)</button>
-    <div id="caixa-chave" class="hidden" style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-      <input type="password" id="input-chave" placeholder="Chave de acesso" style="max-width:180px; padding:8px 10px; border:1px solid #D8D2C7; border-radius:5px; font-size:13px;">
+    <div id="caixa-chave" class="hidden" style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center;">
+      <input type="password" id="input-chave" placeholder="Chave de acesso" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" style="max-width:180px; padding:8px 10px; border:1px solid #D8D2C7; border-radius:5px; font-size:13px;">
+      <button type="button" id="btn-mostrar-senha" style="width:auto; padding:8px 10px; font-size:13px; background:#EFEBE3; color:var(--navy);">👁</button>
       <button id="btn-confirmar-chave" style="width:auto; padding:8px 16px; font-size:13px;">Entrar</button>
     </div>
     <div id="erro-chave" class="hidden" style="color:#8A2A2A; font-size:12px; margin-top:6px;">Chave incorreta.</div>
@@ -429,7 +430,7 @@
 
   async function tentarAcessoRespostas() {
     erroChave.classList.add("hidden");
-    if (inputChave.value !== CHAVE_ACESSO_RESPOSTAS) {
+    if (inputChave.value.trim() !== CHAVE_ACESSO_RESPOSTAS) {
       erroChave.classList.remove("hidden");
       return;
     }
@@ -440,6 +441,10 @@
   document.getElementById("btn-confirmar-chave").addEventListener("click", tentarAcessoRespostas);
   inputChave.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); tentarAcessoRespostas(); }
+  });
+
+  document.getElementById("btn-mostrar-senha").addEventListener("click", () => {
+    inputChave.type = inputChave.type === "password" ? "text" : "password";
   });
 
   async function carregarRespostas() {
