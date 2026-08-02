@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Formulário de Percepção Docente — E.M. Regina Celi da Silva Cerdeira</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.dataset.failed='1'; var s=document.createElement('script'); s.src='https://unpkg.com/@supabase/supabase-js@2'; s.onerror=function(){ window.__supabaseLoadFailed = true; }; document.head.appendChild(s);"></script>
 <style>
   :root {
     --navy: #1F3864;
@@ -226,7 +226,7 @@
 <body>
 <div class="wrap">
   <div id="js-status" style="background:#8A2A2A; color:#fff; text-align:center; padding:10px; border-radius:6px; margin-bottom:14px; font-family:system-ui,sans-serif; font-size:13px;">
-    ⚠️ Sistema carregando... se esta mensagem não desaparecer em alguns segundos, o formulário não vai funcionar — avise a equipe gestora com um print desta tela.
+    ⚠️ Carregando sistema... pode levar alguns segundos. Se esta mensagem não desaparecer em 10-15 segundos, avise a equipe gestora com um print desta tela.
   </div>
   <p class="school">E.M. Regina Celi da Silva Cerdeira</p>
   <div class="banner">
@@ -338,19 +338,39 @@
   // ================================================================================
 
   const jsStatus = document.getElementById("js-status");
-  if (jsStatus) jsStatus.remove();
 
-  let supabase;
-  try {
-    if (!window.supabase) throw new Error("Biblioteca do Supabase não carregou (verifique sua conexão e recarregue a página).");
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  } catch (e) {
-    console.error(e);
-    document.body.innerHTML =
-      '<div style="max-width:500px;margin:60px auto;padding:20px;font-family:system-ui,sans-serif;text-align:center;color:#8A2A2A;background:#F5E4E4;border-radius:8px;">' +
-      '<strong>Não foi possível carregar o formulário.</strong><br>Verifique sua conexão com a internet e recarregue a página. Se o problema continuar, avise a equipe gestora.</div>';
-    throw e;
+  async function aguardarBiblioteca(timeoutMs = 10000) {
+    const inicio = Date.now();
+    while (!window.supabase) {
+      if (window.__supabaseLoadFailed || Date.now() - inicio > timeoutMs) {
+        return false;
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return true;
   }
+
+  (async function main() {
+    const carregou = await aguardarBiblioteca();
+    if (!carregou) {
+      document.body.innerHTML =
+        '<div style="max-width:500px;margin:60px auto;padding:20px;font-family:system-ui,sans-serif;text-align:center;color:#8A2A2A;background:#F5E4E4;border-radius:8px;">' +
+        '<strong>Não foi possível carregar o formulário.</strong><br>A biblioteca necessária não carregou mesmo tentando dois servidores diferentes — isso indica que a rede atual está bloqueando esses endereços. Tente trocar de rede (dados móveis em vez de Wi-Fi, ou vice-versa) e recarregar. Se persistir, avise a equipe gestora com um print desta tela.</div>';
+      return;
+    }
+
+    if (jsStatus) jsStatus.remove();
+
+    let supabase;
+    try {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } catch (e) {
+      console.error(e);
+      document.body.innerHTML =
+        '<div style="max-width:500px;margin:60px auto;padding:20px;font-family:system-ui,sans-serif;text-align:center;color:#8A2A2A;background:#F5E4E4;border-radius:8px;">' +
+        '<strong>Não foi possível iniciar o formulário.</strong><br>Avise a equipe gestora com este erro: ' + (e && e.message ? e.message : "desconhecido") + '</div>';
+      return;
+    }
 
   const telaForm = document.getElementById("tela-form");
   const acessoRespostas = document.getElementById("acesso-respostas");
@@ -641,6 +661,7 @@
     });
   }
 
+  })();
 </script>
 </body>
 </html>
